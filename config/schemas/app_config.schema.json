@@ -1,0 +1,243 @@
+{
+  "$defs": {
+    "NetworkConfig": {
+      "properties": {
+        "front_host": {
+          "default": "127.0.0.1",
+          "title": "Front Host",
+          "type": "string"
+        },
+        "front_port": {
+          "default": 5101,
+          "title": "Front Port",
+          "type": "integer"
+        },
+        "rear_host": {
+          "default": "127.0.0.1",
+          "title": "Rear Host",
+          "type": "string"
+        },
+        "rear_port": {
+          "default": 5102,
+          "title": "Rear Port",
+          "type": "integer"
+        },
+        "web_host": {
+          "default": "127.0.0.1",
+          "title": "Web Host",
+          "type": "string"
+        },
+        "web_port": {
+          "default": 8080,
+          "title": "Web Port",
+          "type": "integer"
+        }
+      },
+      "title": "NetworkConfig",
+      "type": "object"
+    },
+    "PowerConfig": {
+      "description": "Hardware power / ignition sense configuration.",
+      "properties": {
+        "source": {
+          "default": "always_on",
+          "enum": [
+            "always_on",
+            "gpio"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "ignition_gpio_pin": {
+          "default": 17,
+          "title": "Ignition Gpio Pin",
+          "type": "integer"
+        },
+        "active_low": {
+          "default": false,
+          "title": "Active Low",
+          "type": "boolean"
+        },
+        "allow_os_shutdown": {
+          "default": false,
+          "title": "Allow Os Shutdown",
+          "type": "boolean"
+        }
+      },
+      "title": "PowerConfig",
+      "type": "object"
+    },
+    "RaceBoxConfig": {
+      "description": "RaceBox Mini / Mini S / Micro 25 Hz BLE GNSS + 6-axis IMU configuration.",
+      "properties": {
+        "device_name_prefix": {
+          "default": "RaceBox Mini",
+          "title": "Device Name Prefix",
+          "type": "string"
+        },
+        "device_address": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Device Address"
+        },
+        "known_devices_path": {
+          "default": "data/known_racebox.json",
+          "title": "Known Devices Path",
+          "type": "string"
+        },
+        "known_connect_timeout_sec": {
+          "default": 2.5,
+          "minimum": 0.5,
+          "title": "Known Connect Timeout Sec",
+          "type": "number"
+        },
+        "scan_timeout_sec": {
+          "default": 8.0,
+          "minimum": 1.0,
+          "title": "Scan Timeout Sec",
+          "type": "number"
+        },
+        "reconnect_delay_sec": {
+          "default": 1.5,
+          "minimum": 0.2,
+          "title": "Reconnect Delay Sec",
+          "type": "number"
+        },
+        "invert_gx": {
+          "default": false,
+          "title": "Invert Gx",
+          "type": "boolean"
+        },
+        "invert_gy": {
+          "default": false,
+          "title": "Invert Gy",
+          "type": "boolean"
+        },
+        "swap_xy": {
+          "default": false,
+          "title": "Swap Xy",
+          "type": "boolean"
+        }
+      },
+      "title": "RaceBoxConfig",
+      "type": "object"
+    },
+    "WatchdogConfig": {
+      "properties": {
+        "axle_timeout_ms": {
+          "default": 500,
+          "minimum": 50,
+          "title": "Axle Timeout Ms",
+          "type": "integer"
+        },
+        "imu_timeout_ms": {
+          "default": 250,
+          "minimum": 20,
+          "title": "Imu Timeout Ms",
+          "type": "integer"
+        },
+        "gps_timeout_ms": {
+          "default": 3000,
+          "minimum": 200,
+          "title": "Gps Timeout Ms",
+          "type": "integer"
+        },
+        "actuator_lag_clicks": {
+          "default": 2,
+          "minimum": 1,
+          "title": "Actuator Lag Clicks",
+          "type": "integer"
+        },
+        "actuator_lag_timeout_ms": {
+          "default": 2000,
+          "minimum": 200,
+          "title": "Actuator Lag Timeout Ms",
+          "type": "integer"
+        },
+        "weak_rssi_dbm": {
+          "default": -78,
+          "title": "Weak Rssi Dbm",
+          "type": "integer"
+        },
+        "high_mcu_temp_c": {
+          "default": 75,
+          "title": "High Mcu Temp C",
+          "type": "integer"
+        },
+        "shutdown_grace_sec": {
+          "default": 15.0,
+          "minimum": 0.1,
+          "title": "Shutdown Grace Sec",
+          "type": "number"
+        },
+        "hold_healthy_axle_on_peer_fault": {
+          "default": false,
+          "title": "Hold Healthy Axle On Peer Fault",
+          "type": "boolean"
+        }
+      },
+      "title": "WatchdogConfig",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "suspension_profile": {
+      "default": "config/profiles/fortune_auto_24.toml",
+      "title": "Suspension Profile",
+      "type": "string"
+    },
+    "actuator_profile": {
+      "default": "config/actuators/nema17_tmc2209.toml",
+      "title": "Actuator Profile",
+      "type": "string"
+    },
+    "state_db_path": {
+      "default": "data/state.sqlite3",
+      "title": "State Db Path",
+      "type": "string"
+    },
+    "control_hz": {
+      "default": 50.0,
+      "exclusiveMinimum": 0.0,
+      "maximum": 200.0,
+      "title": "Control Hz",
+      "type": "number"
+    },
+    "sensor_source": {
+      "default": "racebox",
+      "enum": [
+        "racebox",
+        "none"
+      ],
+      "title": "Sensor Source",
+      "type": "string"
+    },
+    "network": {
+      "$ref": "#/$defs/NetworkConfig"
+    },
+    "watchdog": {
+      "$ref": "#/$defs/WatchdogConfig"
+    },
+    "racebox": {
+      "$ref": "#/$defs/RaceBoxConfig"
+    },
+    "power": {
+      "$ref": "#/$defs/PowerConfig"
+    }
+  },
+  "title": "AppConfig",
+  "type": "object"
+}

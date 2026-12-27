@@ -1,0 +1,135 @@
+{
+  "$defs": {
+    "Corner": {
+      "enum": [
+        "FL",
+        "FR",
+        "RL",
+        "RR"
+      ],
+      "title": "Corner",
+      "type": "string"
+    },
+    "PresetConfig": {
+      "description": "Per-instance damping preset owned by a SuspensionProfile.",
+      "properties": {
+        "base_clicks": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/Corner"
+          },
+          "title": "Base Clicks",
+          "type": "object"
+        },
+        "adaptive_enabled": {
+          "default": true,
+          "title": "Adaptive Enabled",
+          "type": "boolean"
+        },
+        "dive_gain": {
+          "default": 4.0,
+          "description": "Extra front clicks per G of braking (-Gx)",
+          "minimum": 0.0,
+          "title": "Dive Gain",
+          "type": "number"
+        },
+        "squat_gain": {
+          "default": 3.0,
+          "description": "Extra rear clicks per G of accel (+Gx)",
+          "minimum": 0.0,
+          "title": "Squat Gain",
+          "type": "number"
+        },
+        "roll_gain": {
+          "default": 5.0,
+          "description": "Extra outer-side clicks per G of cornering (Gy)",
+          "minimum": 0.0,
+          "title": "Roll Gain",
+          "type": "number"
+        },
+        "speed_gain": {
+          "default": 2.0,
+          "description": "Extra clicks per 100 km/h above 60 km/h",
+          "minimum": 0.0,
+          "title": "Speed Gain",
+          "type": "number"
+        }
+      },
+      "title": "PresetConfig",
+      "type": "object"
+    }
+  },
+  "description": "Strict coilover profile contract (shock range + coilover-specific presets).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "profile_id": {
+      "default": "fortune_auto_500_24",
+      "title": "Profile Id",
+      "type": "string"
+    },
+    "display_name": {
+      "default": "Fortune Auto 500 (24-Click)",
+      "title": "Display Name",
+      "type": "string"
+    },
+    "min_click": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Min Click",
+      "type": "integer"
+    },
+    "max_click": {
+      "default": 24,
+      "minimum": 1,
+      "title": "Max Click",
+      "type": "integer"
+    },
+    "usable_min_click": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Usable Min Click"
+    },
+    "usable_max_click": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Usable Max Click"
+    },
+    "soft_is_zero": {
+      "default": true,
+      "title": "Soft Is Zero",
+      "type": "boolean"
+    },
+    "presets": {
+      "additionalProperties": {
+        "$ref": "#/$defs/PresetConfig"
+      },
+      "title": "Presets",
+      "type": "object"
+    }
+  },
+  "title": "SuspensionProfile",
+  "type": "object"
+}

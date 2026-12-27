@@ -1,0 +1,13 @@
+schema_version = 1
+actuator_id = "nema17_tmc2209_direct"
+display_name = "NEMA 17 + TMC2209 Direct Coupler"
+clicks_per_turn = 8.0
+motor_steps_per_rev = 200
+microsteps = 16
+max_motor_rpm = 60.0
+
+[corner_invert]
+FL = false
+FR = false
+RL = false
+RR = false

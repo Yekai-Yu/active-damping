@@ -1,0 +1,101 @@
+syntax = "proto3";
+package active_damping;
+
+enum AxleId {
+  AXLE_UNKNOWN = 0;
+  AXLE_FRONT = 1;
+  AXLE_REAR = 2;
+}
+
+enum AxleLifecycleState {
+  LIFECYCLE_BOOT_UNCONFIGURED = 0;
+  LIFECYCLE_BOOT_UNSYNCED     = 1;
+  LIFECYCLE_RUNNING           = 2;
+}
+
+// Bitmask for compact ESP32 health reporting
+enum AxleFaultBit {
+  FAULT_NONE            = 0;
+  FAULT_LEFT_STALL      = 1;    // 1 << 0 (TMC2209 StallGuard / jam)
+  FAULT_RIGHT_STALL     = 2;    // 1 << 1
+  FAULT_LEFT_DRIVER     = 4;    // 1 << 2 (driver overtemp / open load)
+  FAULT_RIGHT_DRIVER    = 8;    // 1 << 3
+  FAULT_UNCONFIGURED    = 16;   // 1 << 4 (in BOOT_UNCONFIGURED / BOOT_UNSYNCED handshake)
+  FAULT_POS_UNCERTAIN   = 32;   // 1 << 5 (power cut mid-move or hard-stop hit)
+  FAULT_LOW_VOLTAGE     = 64;   // 1 << 6
+  FAULT_MCU_OVERTEMP    = 128;  // 1 << 7
+  FAULT_DRIVER_DISABLED = 256;  // 1 << 8 (ESP32 cut ENN power to prevent over-travel past 0..24)
+  FAULT_RPI_TIMEOUT     = 512;  // 1 << 9 (RPi went silent -> ESP32 returned to static preset fallback)
+}
+
+// ---- RPi 5 -> ESP32 (~18-24 bytes hot path; ONLY command accepted for actuation in RUNNING state) ----
+message MoveCommand {
+  uint32 target_left = 1;       // Dynamic or static target detent click
+  uint32 target_right = 2;
+  uint32 fallback_left = 3;     // Safe static fallback click used if RPi goes silent
+  uint32 fallback_right = 4;
+}
+
+// Accepted ONLY once per boot in LIFECYCLE_BOOT_UNCONFIGURED state (ignored during RUNNING)
+message ConfigCommand {
+  uint32 config_version = 1;
+  uint32 physical_min_click = 2; // Absolute shock stop (0) — hard step-pulse floor
+  uint32 physical_max_click = 3; // Absolute shock stop (24) — hard step-pulse ceiling (never 25!)
+  float  steps_per_click = 4;
+  float  max_clicks_per_sec = 5;
+  bool   invert_left = 6;
+  bool   invert_right = 7;
+}
+
+// Accepted ONLY once per boot in LIFECYCLE_BOOT_UNSYNCED state (sets pos == target -> 0 steps; ignored during RUNNING)
+message SyncPositionCommand {
+  uint32 left_click = 1;
+  uint32 right_click = 2;
+  bool   clear_nvs = 3;         // True once RPi has durably saved ESP32's crash-fallback NVS position
+}
+
+// Pure read-only telemetry poll (zero side effects)
+message HeartbeatPing {}
+
+message RpiToAxle {
+  uint32 seq_id = 1;            // Monotonic counter per session_id (RFC 1982 wraparound)
+  uint32 timestamp_ms = 2;      // RPi monotonic ms (echoed in response)
+  oneof payload {
+    MoveCommand         move     = 3;
+    ConfigCommand       config   = 4;
+    SyncPositionCommand sync_pos = 5;
+    HeartbeatPing       ping     = 6;
+  }
+  uint32 session_id = 7;        // Random non-zero 32-bit ID per RPi boot (solves seq=1 reboot trap)
+}
+
+// ---- ESP32 -> RPi 5 (~35-50 bytes: Position Ack + Full Health + Authoritative Crash-NVS State) ----
+message AxleHealth {
+  uint32 fault_flags = 1;       // Bitmask of AxleFaultBit
+  sint32 wifi_rssi_dbm = 2;     // Wi-Fi signal strength (e.g., -58 dBm)
+  uint32 uptime_sec = 3;        // Seconds since ESP32 boot
+  sint32 mcu_temp_c = 4;        // ESP32 internal die temp (°C)
+  uint32 supply_mv = 5;         // Supply rail mV (0 if unmonitored)
+  uint32 rx_packet_drops = 6;   // Skipped seq_id count observed by ESP32
+}
+
+message AxleToRpi {
+  uint32             ack_seq_id = 1;
+  uint32             echo_timestamp_ms = 2;
+  uint32             boot_id = 3;           // Random 32-bit ID generated on each boot
+  AxleId             axle_id = 4;
+  bool               is_configured = 5;     // True ONLY when lifecycle_state == LIFECYCLE_RUNNING
+  sint32             actual_left = 6;
+  sint32             actual_right = 7;
+  uint32             target_left = 8;
+  uint32             target_right = 9;
+  bool               moving_left = 10;
+  bool               moving_right = 11;
+  AxleHealth         health = 12;
+  uint32             echo_session_id = 13;  // Echoes RPi session_id
+  AxleLifecycleState lifecycle_state = 14;  // Explicit 3-state boot handshake
+  bool               has_nvs_position = 15; // True if ESP32 saved 1-time crash-fallback pos to NVS
+  uint32             nvs_left = 16;
+  uint32             nvs_right = 17;
+  bool               nvs_pos_uncertain = 18;// True if power died mid-fallback move
+}

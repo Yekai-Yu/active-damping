@@ -1,0 +1,34 @@
+schema_version = 1
+profile_id = "fortune_auto_500_24"
+display_name = "Fortune Auto 500 (24-Click)"
+min_click = 0
+max_click = 24
+usable_min_click = 4
+usable_max_click = 20
+soft_is_zero = true
+
+[presets.daily]
+adaptive_enabled = true
+dive_gain = 4.0
+squat_gain = 3.0
+roll_gain = 5.0
+speed_gain = 2.0
+
+[presets.daily.base_clicks]
+FL = 8
+FR = 8
+RL = 6
+RR = 6
+
+[presets.track]
+adaptive_enabled = true
+dive_gain = 5.5
+squat_gain = 4.5
+roll_gain = 6.5
+speed_gain = 3.0
+
+[presets.track.base_clicks]
+FL = 16
+FR = 16
+RL = 14
+RR = 14

@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f17" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Active Damping Controller — RPi 5</title>
+  <link rel="stylesheet" href="/static/styles.css?v=4" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-main">
+      <div class="brand">
+        <div class="brand-dot" id="ws-dot" title="WebSocket Status"></div>
+        <div>
+          <h1>ACTIVE DAMPING</h1>
+          <span class="subtitle" id="profile-label">Fortune Auto 500 (24-Click)</span>
+        </div>
+      </div>
+      <div class="segmented view-switch" id="view-switch" role="tablist" aria-label="UI Mode">
+        <button type="button" class="seg-btn" data-view="driver">DRIVER UI</button>
+        <button type="button" class="seg-btn active" data-view="studio">SIM STUDIO</button>
+      </div>
+    </div>
+    <div class="topbar-badges">
+      <span class="pill pill-mode" id="failsafe-badge">NORMAL</span>
+      <span class="pill pill-neutral" id="power-badge">IGN ON · 13.8V</span>
+      <span class="pill pill-neutral sim-only" id="sim-clock">t = 0.0s</span>
+    </div>
+  </header>
+
+  <section id="alert-banner-container" class="alert-container hidden"></section>
+
+  <main class="grid">
+    <!-- Left / Primary Column: 4-Corner Chassis & Controls -->
+    <section class="card card-chassis">
+      <div class="card-header">
+        <h2>Suspension Control</h2>
+        <div class="mode-controls">
+          <div class="segmented" id="preset-buttons">
+            <button type="button" class="seg-btn active" data-preset="daily">DAILY</button>
+            <button type="button" class="seg-btn" data-preset="track">TRACK</button>
+          </div>
+          <button type="button" class="toggle-btn active" id="adaptive-toggle">ADAPTIVE: ON</button>
+          <button type="button" class="ghost-btn" id="reset-trims-btn" title="Reset 4-corner trims to 0">Reset Trims</button>
+        </div>
+      </div>
+
+      <div class="bounds-bar">
+        <div class="bounds-label">
+          <span class="bounds-title">Operating Range</span>
+          <span class="mono tiny muted" id="phys-range-lbl">Physical 0–24</span>
+        </div>
+        <div class="bounds-controls">
+          <div class="stepper-pill">
+            <span class="stepper-tag">MIN</span>
+            <button type="button" class="stepper-btn" data-bound="min" data-delta="-1" aria-label="Decrease Min">−</button>
+            <strong class="stepper-val mono" id="bound-min-val">4</strong>
+            <button type="button" class="stepper-btn" data-bound="min" data-delta="1" aria-label="Increase Min">+</button>
+          </div>
+          <span class="bounds-sep">to</span>
+          <div class="stepper-pill">
+            <span class="stepper-tag">MAX</span>
+            <button type="button" class="stepper-btn" data-bound="max" data-delta="-1" aria-label="Decrease Max">−</button>
+            <strong class="stepper-val mono" id="bound-max-val">20</strong>
+            <button type="button" class="stepper-btn" data-bound="max" data-delta="1" aria-label="Increase Max">+</button>
+          </div>
+          <button type="button" class="ghost-btn small-btn" id="reset-bounds-btn" title="Reset to profile default">Default</button>
+        </div>
+      </div>
+
+      <div class="chassis-layout">
+        <!-- Front Axle Health -->
+        <div class="axle-bar" id="axle-front-bar">
+          <div class="axle-title">
+            <span class="status-dot" id="front-dot"></span>
+            <strong>FRONT ESP32</strong>
+            <span class="mono small" id="front-status-text">CONNECTING...</span>
+          </div>
+          <div class="axle-metrics mono small" id="front-metrics">RTT --ms · RSSI --dBm · --°C</div>
+        </div>
+
+        <div class="corners-row">
+          <div class="corner-card" data-corner="FL">
+            <div class="corner-top">
+              <span class="corner-name">FL</span>
+              <span class="corner-state" id="state-FL">SETTLED</span>
+            </div>
+            <div class="corner-main">
+              <div class="bar-track"><div class="bar-lock-low" id="lock-low-FL"></div><div class="bar-lock-high" id="lock-high-FL"></div><div class="bar-cmd" id="bar-cmd-FL"></div><div class="bar-fill" id="bar-act-FL"></div></div>
+              <div class="corner-values">
+                <div class="click-big"><span id="act-FL">8</span><span class="click-max" id="maxlbl-FL">/24</span></div>
+                <div class="mono tiny dev-only" id="pipe-FL">raw 8.0 · env 8.0 · cmd 8</div>
+                <div class="mono tiny muted" id="base-FL">base 8 (+0)</div>
+              </div>
+            </div>
+            <div class="corner-actions">
+              <button type="button" class="step-btn" data-corner="FL" data-delta="-1">−</button>
+              <button type="button" class="step-btn" data-corner="FL" data-delta="1">+</button>
+            </div>
+          </div>
+
+          <div class="corner-card" data-corner="FR">
+            <div class="corner-top">
+              <span class="corner-name">FR</span>
+              <span class="corner-state" id="state-FR">SETTLED</span>
+            </div>
+            <div class="corner-main">
+              <div class="bar-track"><div class="bar-lock-low" id="lock-low-FR"></div><div class="bar-lock-high" id="lock-high-FR"></div><div class="bar-cmd" id="bar-cmd-FR"></div><div class="bar-fill" id="bar-act-FR"></div></div>
+              <div class="corner-values">
+                <div class="click-big"><span id="act-FR">8</span><span class="click-max" id="maxlbl-FR">/24</span></div>
+                <div class="mono tiny dev-only" id="pipe-FR">raw 8.0 · env 8.0 · cmd 8</div>
+                <div class="mono tiny muted" id="base-FR">base 8 (+0)</div>
+              </div>
+            </div>
+            <div class="corner-actions">
+              <button type="button" class="step-btn" data-corner="FR" data-delta="-1">−</button>
+              <button type="button" class="step-btn" data-corner="FR" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rear Axle Health (above Rear controllers) -->
+        <div class="axle-bar" id="axle-rear-bar">
+          <div class="axle-title">
+            <span class="status-dot" id="rear-dot"></span>
+            <strong>REAR ESP32</strong>
+            <span class="mono small" id="rear-status-text">CONNECTING...</span>
+          </div>
+          <div class="axle-metrics mono small" id="rear-metrics">RTT --ms · RSSI --dBm · --°C</div>
+        </div>
+
+        <div class="corners-row">
+          <div class="corner-card" data-corner="RL">
+            <div class="corner-top">
+              <span class="corner-name">RL</span>
+              <span class="corner-state" id="state-RL">SETTLED</span>
+            </div>
+            <div class="corner-main">
+              <div class="bar-track"><div class="bar-lock-low" id="lock-low-RL"></div><div class="bar-lock-high" id="lock-high-RL"></div><div class="bar-cmd" id="bar-cmd-RL"></div><div class="bar-fill" id="bar-act-RL"></div></div>
+              <div class="corner-values">
+                <div class="click-big"><span id="act-RL">6</span><span class="click-max" id="maxlbl-RL">/24</span></div>
+                <div class="mono tiny dev-only" id="pipe-RL">raw 6.0 · env 6.0 · cmd 6</div>
+                <div class="mono tiny muted" id="base-RL">base 6 (+0)</div>
+              </div>
+            </div>
+            <div class="corner-actions">
+              <button type="button" class="step-btn" data-corner="RL" data-delta="-1">−</button>
+              <button type="button" class="step-btn" data-corner="RL" data-delta="1">+</button>
+            </div>
+          </div>
+
+          <div class="corner-card" data-corner="RR">
+            <div class="corner-top">
+              <span class="corner-name">RR</span>
+              <span class="corner-state" id="state-RR">SETTLED</span>
+            </div>
+            <div class="corner-main">
+              <div class="bar-track"><div class="bar-lock-low" id="lock-low-RR"></div><div class="bar-lock-high" id="lock-high-RR"></div><div class="bar-cmd" id="bar-cmd-RR"></div><div class="bar-fill" id="bar-act-RR"></div></div>
+              <div class="corner-values">
+                <div class="click-big"><span id="act-RR">6</span><span class="click-max" id="maxlbl-RR">/24</span></div>
+                <div class="mono tiny dev-only" id="pipe-RR">raw 6.0 · env 6.0 · cmd 6</div>
+                <div class="mono tiny muted" id="base-RR">base 6 (+0)</div>
+              </div>
+            </div>
+            <div class="corner-actions">
+              <button type="button" class="step-btn" data-corner="RR" data-delta="-1">−</button>
+              <button type="button" class="step-btn" data-corner="RR" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: G-G Circle & Sensors -->
+    <section class="card card-dynamics">
+      <div class="card-header">
+        <h2>Vehicle Dynamics</h2>
+        <span class="mono small" id="gps-fix-badge">GPS FIX · 11 SAT</span>
+      </div>
+      <div class="dynamics-body">
+        <canvas id="gg-canvas" width="240" height="240"></canvas>
+        <div class="dynamics-stats">
+          <div class="stat-box">
+            <span class="stat-label">SPEED</span>
+            <span class="stat-val mono" id="speed-val">0.0</span>
+            <span class="stat-unit">km/h</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LONGITUDINAL</span>
+            <span class="stat-val mono" id="gx-val">+0.00 G</span>
+            <span class="stat-unit" id="gx-filt-val">filt +0.00 G</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">LATERAL</span>
+            <span class="stat-val mono" id="gy-val">+0.00 G</span>
+            <span class="stat-unit" id="gy-filt-val">filt +0.00 G</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Simulation Controls & Fault Injection -->
+    <section class="card card-sim sim-only">
+      <div class="card-header">
+        <h2>Simulation &amp; Fault Injection</h2>
+        <div class="sim-header-actions">
+          <select id="scenario-select" aria-label="Driving Scenario"></select>
+          <button type="button" class="ghost-btn" id="pause-btn">Pause</button>
+          <button type="button" class="ghost-btn" id="reset-sim-btn">Reset Run</button>
+        </div>
+      </div>
+
+      <div class="sim-grid">
+        <div class="manual-panel">
+          <h3>Manual Sensor Override</h3>
+          <label class="slider-row">
+            <span>Longitudinal Gx (Brake − / Accel +)</span>
+            <strong class="mono" id="manual-gx-lbl">0.00 G</strong>
+            <input type="range" id="slider-gx" min="-1.5" max="1.2" step="0.02" value="0" />
+          </label>
+          <label class="slider-row">
+            <span>Lateral Gy (Right − / Left +)</span>
+            <strong class="mono" id="manual-gy-lbl">0.00 G</strong>
+            <input type="range" id="slider-gy" min="-1.5" max="1.5" step="0.02" value="0" />
+          </label>
+          <label class="slider-row">
+            <span>GPS Speed (km/h)</span>
+            <strong class="mono" id="manual-speed-lbl">60 km/h</strong>
+            <input type="range" id="slider-speed" min="0" max="240" step="2" value="60" />
+          </label>
+          <div class="quick-presets">
+            <button type="button" class="mini-btn" data-quick="brake06">Brake -0.60G</button>
+            <button type="button" class="mini-btn" data-quick="brake068">Brake -0.68G</button>
+            <button type="button" class="mini-btn" data-quick="brake10">Brake -1.0G</button>
+            <button type="button" class="mini-btn" data-quick="left08">Left +0.8G</button>
+            <button type="button" class="mini-btn" data-quick="zero">Zero</button>
+          </div>
+        </div>
+
+        <div class="fault-panel">
+          <div class="fault-header">
+            <h3>Fault Injection &amp; Recovery Tests</h3>
+            <button type="button" class="ghost-btn small-btn" id="clear-faults-btn">Clear All Faults</button>
+          </div>
+          <div class="fault-buttons">
+            <button type="button" class="fault-btn" data-fault="rear_power" data-invert="true">Cut Rear ESP32</button>
+            <button type="button" class="fault-btn" data-fault="front_power" data-invert="true">Cut Front ESP32</button>
+            <button type="button" class="fault-btn" data-fault="rpi_blackout">RPi Down (ESP32&rarr;Preset)</button>
+            <button type="button" class="fault-btn" data-fault="rear_reboot" data-oneshot="true">Reboot Rear ESP32</button>
+            <button type="button" class="fault-btn" data-fault="imu_freeze">Freeze IMU</button>
+            <button type="button" class="fault-btn" data-fault="imu_spike">IMU 7.5G Spike</button>
+            <button type="button" class="fault-btn" data-fault="gps_drop">Drop GPS Fix</button>
+            <button type="button" class="fault-btn" data-fault="jam_fl">Jam FL Stepper</button>
+            <button type="button" class="fault-btn" data-fault="jam_fr">Jam FR Stepper</button>
+            <button type="button" class="fault-btn" data-fault="jam_rr">Jam RR Stepper</button>
+            <button type="button" class="fault-btn" data-fault="overtravel_fl">Runaway FL (&le;24 Cutoff)</button>
+            <button type="button" class="fault-btn" data-fault="rear_weak_wifi">Rear Weak Wi-Fi</button>
+            <button type="button" class="fault-btn" data-fault="rear_overtemp">Rear Overtemp</button>
+            <button type="button" class="fault-btn" data-fault="rear_packet_drop" data-rate="0.35">Rear 35% Drop</button>
+            <button type="button" class="fault-btn" data-fault="ignition_off" data-oneshot="true">Ignition OFF (4s)</button>
+            <button type="button" class="fault-btn" data-fault="ignition_on" data-oneshot="true">Restore Ignition</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Simulation Results & Live Charts -->
+    <section class="card card-results">
+      <div class="card-header">
+        <h2 id="telemetry-card-title">Simulation Results &amp; Live Telemetry</h2>
+        <div class="sim-header-actions">
+          <select id="chart-mode-select" aria-label="Chart View">
+            <option value="all">All 4 Corners (Actual Clicks)</option>
+            <option value="FL">FL Pipeline (Raw / Env / Cmd / Act)</option>
+            <option value="FR">FR Pipeline (Raw / Env / Cmd / Act)</option>
+            <option value="RL">RL Pipeline (Raw / Env / Cmd / Act)</option>
+            <option value="RR">RR Pipeline (Raw / Env / Cmd / Act)</option>
+          </select>
+          <a class="ghost-btn" href="/api/sim/export?fmt=json" download>Export JSON</a>
+          <a class="ghost-btn" href="/api/sim/export?fmt=csv" download>Export CSV</a>
+        </div>
+      </div>
+
+      <div class="charts-stack">
+        <div class="chart-wrap">
+          <div class="chart-title">
+            <span id="damping-chart-title">Damping Clicks (0–24)</span>
+            <span class="legend" id="damping-legend"></span>
+          </div>
+          <canvas id="damping-chart" width="900" height="210"></canvas>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">
+            <span>G-Forces (Gx / Gy) &amp; Speed</span>
+            <span class="legend">
+              <i style="background:#38bdf8"></i>Gx
+              <i style="background:#f472b6"></i>Gy
+              <i style="background:#facc15"></i>Speed (km/h)
+            </span>
+          </div>
+          <canvas id="dynamics-chart" width="900" height="160"></canvas>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid">
+        <div class="kpi"><span class="kpi-label">Run Duration</span><strong class="mono" id="kpi-dur">0.0 s</strong></div>
+        <div class="kpi"><span class="kpi-label">Peak Braking</span><strong class="mono" id="kpi-brake">0.00 G</strong></div>
+        <div class="kpi"><span class="kpi-label">Peak Lateral</span><strong class="mono" id="kpi-lat">0.00 G</strong></div>
+        <div class="kpi"><span class="kpi-label">Max Speed</span><strong class="mono" id="kpi-speed">0 km/h</strong></div>
+        <div class="kpi"><span class="kpi-label">Mean / Max Lag</span><strong class="mono" id="kpi-lag">0.00 / 0</strong></div>
+        <div class="kpi"><span class="kpi-label">Cmd Changes</span><strong class="mono" id="kpi-chatter">0</strong></div>
+        <div class="kpi"><span class="kpi-label">UDP RTT (F / R)</span><strong class="mono" id="kpi-rtt">0 / 0 ms</strong></div>
+        <div class="kpi"><span class="kpi-label">Faults / Recov</span><strong class="mono" id="kpi-faults">0 / 0</strong></div>
+      </div>
+
+      <div class="timeline-section">
+        <div class="timeline-header">
+          <h3>Alert &amp; Recovery Timeline</h3>
+          <button type="button" class="ghost-btn small-btn" id="ack-all-btn">Acknowledge All</button>
+        </div>
+        <div class="timeline-list mono small" id="timeline-list">
+          <div class="muted">No events recorded yet.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=7"></script>
+</body>
+</html>

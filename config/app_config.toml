@@ -1,0 +1,41 @@
+schema_version = 1
+suspension_profile = "config/profiles/fortune_auto_24.toml"
+actuator_profile = "config/actuators/nema17_tmc2209.toml"
+state_db_path = "data/state.sqlite3"
+control_hz = 50.0
+sensor_source = "racebox"
+
+[network]
+front_host = "127.0.0.1"
+front_port = 5101
+rear_host = "127.0.0.1"
+rear_port = 5102
+web_host = "127.0.0.1"
+web_port = 8080
+
+[watchdog]
+axle_timeout_ms = 500
+imu_timeout_ms = 250
+gps_timeout_ms = 3000
+actuator_lag_clicks = 2
+actuator_lag_timeout_ms = 2000
+weak_rssi_dbm = -78
+high_mcu_temp_c = 75
+shutdown_grace_sec = 15.0
+hold_healthy_axle_on_peer_fault = false
+
+[racebox]
+device_name_prefix = "RaceBox Mini"
+known_devices_path = "data/known_racebox.json"
+known_connect_timeout_sec = 2.5
+scan_timeout_sec = 8.0
+reconnect_delay_sec = 1.5
+invert_gx = false
+invert_gy = false
+swap_xy = false
+
+[power]
+source = "always_on"
+ignition_gpio_pin = 17
+active_low = false
+allow_os_shutdown = false
